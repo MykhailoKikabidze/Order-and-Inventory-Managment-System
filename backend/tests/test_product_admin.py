@@ -31,18 +31,15 @@ class ProductAdminTests(TestCase):
         )
         self.client.force_login(admin_user)
 
-    
     def test_superuser_can_search_product(self):
         create_products()
 
-        response_sku  = self.client.get(
-            reverse("admin:catalogue_product_changelist"),
-            {"q": "CHAIR-001"}
+        response_sku = self.client.get(
+            reverse("admin:catalogue_product_changelist"), {"q": "CHAIR-001"}
         )
 
         response_name = self.client.get(
-            reverse("admin:catalogue_product_changelist"),
-            {"q": "Table"}
+            reverse("admin:catalogue_product_changelist"), {"q": "Table"}
         )
 
         self.assertContains(response_sku, "CHAIR-001")
@@ -50,7 +47,6 @@ class ProductAdminTests(TestCase):
 
         self.assertContains(response_name, "FURN-002")
         self.assertNotContains(response_name, "CHAIR-001")
-
 
     def test_existing_product_sku_cannot_be_changed_in_admin(self):
         product = Product.objects.create(
@@ -85,7 +81,7 @@ class ProductAdminTests(TestCase):
 
         response = self.client.post(
             reverse("admin:catalogue_product_delete", args=[product.pk]),
-            {"post": "yes"}
+            {"post": "yes"},
         )
 
         self.assertEqual(response.status_code, 403)
@@ -115,7 +111,7 @@ class ProductAdminPermissionsTests(TestCase):
 
     def test_staff_with_permission_can_add_product(self):
         self.grant_permission("add_product")
-        
+
         response = self.client.post(
             reverse("admin:catalogue_product_add"),
             {
@@ -125,7 +121,7 @@ class ProductAdminPermissionsTests(TestCase):
                 "base_unit": "each",
                 "is_active": "on",
                 "_save": "Save",
-            }
+            },
         )
 
         self.assertEqual(response.status_code, 302)
@@ -146,8 +142,8 @@ class ProductAdminPermissionsTests(TestCase):
             {
                 "name": "Updated Chair",
                 "description": "Updated Description",
-                "base_unit": "kg"
-            }
+                "base_unit": "kg",
+            },
         )
 
         self.assertEqual(response.status_code, 302)
@@ -160,11 +156,8 @@ class ProductAdminPermissionsTests(TestCase):
         self.grant_permission("view_product")
 
         response_name = self.client.get(
-            reverse("admin:catalogue_product_changelist"),
-            {"q": "Table"}
+            reverse("admin:catalogue_product_changelist"), {"q": "Table"}
         )
 
         self.assertContains(response_name, "FURN-002")
         self.assertNotContains(response_name, "CHAIR-001")
-
-
