@@ -4,6 +4,7 @@ from catalogue.models import Product
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
+from django.conf import settings
 
 
 class Warehouse(models.Model):
@@ -64,5 +65,54 @@ class Stock(models.Model):
             models.CheckConstraint(
                 condition=models.Q(quantity__gte=0),
                 name="stock_quantity_non_negative",
+            ),
+        )
+
+
+class MovementType(models.TextChoices):
+    RECEIPT = "receipt", "Receipt"
+    CORRECTION = "correction", "Correction"
+
+
+class StockMovement(models.Model):
+    stock = models.ForeignKey(Stock, on_delete=models.PROTECT)
+    quantity_change = models.DecimalField(max_digits=12, decimal_places=3)
+    movement_type = models.CharField(choices=MovementType.choices, max_length=10)
+    reason = models.TextField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        super().clean()
+        if (
+            isinstance(self.quantity_change, Decimal)
+            and self.quantity_change.is_finite()
+            and self.quantity_change != self.quantity_change.to_integral_value()
+            and Stock.objects.filter(
+                pk=self.stock_id, product__base_unit="each"
+            ).exists()
+        ):
+            raise ValidationError(
+                {"quantity_change": "Movement must have a whole quantity."}
+            )
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(movement_type__in=MovementType.values),
+                name="stock_movement_valid_movement_type",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(quantity_change=0),
+                name="stock_movement_quantity_change_not_zero",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(movement_type="receipt")
+                | models.Q(quantity_change__gt=0),
+                name="stock_movement_receipt_positive",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(reason__regex=r"^\s*$"),
+                name="stock_movement_reason_not_empty",
             ),
         )
