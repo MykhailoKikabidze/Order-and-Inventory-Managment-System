@@ -42,8 +42,11 @@ class ProductAdminTests(TestCase):
             reverse("admin:catalogue_product_changelist"), {"q": "Table"}
         )
 
-        self.assertContains(response_sku, "CHAIR-001")
-        self.assertNotContains(response_sku, "FURN-002")
+        self.assertEqual(response_sku.status_code, 200)
+        self.assertEqual(
+            list(response_sku.context["cl"].queryset.values_list("sku", flat=True)),
+            ["CHAIR-001"],
+        )
 
         self.assertContains(response_name, "FURN-002")
         self.assertNotContains(response_name, "CHAIR-001")
@@ -143,6 +146,34 @@ class ProductAdminPermissionsTests(TestCase):
                 "name": "Updated Chair",
                 "description": "Updated Description",
                 "base_unit": "kg",
+                "_save": "Save",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        product.refresh_from_db()
+        self.assertFalse(product.is_active)
+        self.assertEqual(product.name, "Updated Chair")
+        self.assertEqual(product.description, "Updated Description")
+        self.assertEqual(product.base_unit, "kg")
+
+    def test_staff_with_permission_can_deactivate_product_from_list(self):
+        self.grant_permission("change_product")
+
+        product = Product.objects.create(
+            sku="CHAIR-001",
+            name="Chair",
+            base_unit="each",
+            is_active=True,
+        )
+
+        response = self.client.post(
+            reverse("admin:catalogue_product_changelist"),
+            {
+                "form-TOTAL_FORMS": "1",
+                "form-INITIAL_FORMS": "1",
+                "form-0-id": str(product.pk),
+                "_save": "Save",
             },
         )
 
