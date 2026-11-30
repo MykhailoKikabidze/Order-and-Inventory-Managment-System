@@ -1,3 +1,4 @@
+from catalogue.models import Product
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -34,3 +35,12 @@ class Warehouse(models.Model):
                 name="warehouse_postal_code_not_empty",
             ),
         )
+
+
+class Stock(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT)
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+
+    class Meta:
+        constraints = ()
