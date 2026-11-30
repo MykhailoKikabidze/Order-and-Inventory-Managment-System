@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "catalogue.apps.CatalogueConfig",
+    "inventory.apps.InventoryConfig",
 ]
 
 MIDDLEWARE = [
