@@ -5,26 +5,59 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Warehouse',
+            name="Warehouse",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('code', models.CharField(max_length=100)),
-                ('name', models.CharField(max_length=125)),
-                ('street', models.CharField(max_length=100)),
-                ('city', models.CharField(max_length=100)),
-                ('postal_code', models.CharField(max_length=20)),
-                ('is_active', models.BooleanField(default=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("code", models.CharField(max_length=100)),
+                ("name", models.CharField(max_length=125)),
+                ("street", models.CharField(max_length=100)),
+                ("city", models.CharField(max_length=100)),
+                ("postal_code", models.CharField(max_length=20)),
+                ("is_active", models.BooleanField(default=True)),
             ],
             options={
-                'constraints': [models.UniqueConstraint(django.db.models.functions.text.Lower('code'), name='unique_lower_code_ci'), models.CheckConstraint(condition=models.Q(('code__regex', '^\\s*$'), _negated=True), name='warehouse_code_not_empty'), models.CheckConstraint(condition=models.Q(('name__regex', '^\\s*$'), _negated=True), name='warehouse_name_not_empty'), models.CheckConstraint(condition=models.Q(('street__regex', '^\\s*$'), _negated=True), name='warehouse_street_not_empty'), models.CheckConstraint(condition=models.Q(('city__regex', '^\\s*$'), _negated=True), name='warehouse_city_not_empty'), models.CheckConstraint(condition=models.Q(('postal_code__regex', '^\\s*$'), _negated=True), name='warehouse_postal_code_not_empty')],
+                "constraints": [
+                    models.UniqueConstraint(
+                        django.db.models.functions.text.Lower("code"),
+                        name="unique_lower_code_ci",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("code__regex", "^\\s*$"), _negated=True),
+                        name="warehouse_code_not_empty",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("name__regex", "^\\s*$"), _negated=True),
+                        name="warehouse_name_not_empty",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("street__regex", "^\\s*$"), _negated=True),
+                        name="warehouse_street_not_empty",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("city__regex", "^\\s*$"), _negated=True),
+                        name="warehouse_city_not_empty",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("postal_code__regex", "^\\s*$"), _negated=True
+                        ),
+                        name="warehouse_postal_code_not_empty",
+                    ),
+                ],
             },
         ),
     ]
