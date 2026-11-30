@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class Warehouse(models.Model):
@@ -10,4 +11,26 @@ class Warehouse(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        constraints = ()
+        constraints = (
+            models.UniqueConstraint(Lower("code"), name="unique_lower_code_ci"),
+            models.CheckConstraint(
+                condition=~models.Q(code__regex=r"^\s*$"),
+                name="warehouse_code_not_empty",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(name__regex=r"^\s*$"),
+                name="warehouse_name_not_empty",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(street__regex=r"^\s*$"),
+                name="warehouse_street_not_empty",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(city__regex=r"^\s*$"),
+                name="warehouse_city_not_empty",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(postal_code__regex=r"^\s*$"),
+                name="warehouse_postal_code_not_empty",
+            ),
+        )
