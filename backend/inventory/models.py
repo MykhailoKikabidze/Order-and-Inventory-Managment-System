@@ -43,4 +43,13 @@ class Stock(models.Model):
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
 
     class Meta:
-        constraints = ()
+        constraints = (
+            models.UniqueConstraint(
+                fields=["product", "warehouse"],
+                name="unique_product_warehouse",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=0),
+                name="stock_quantity_non_negative",
+            )
+        )
