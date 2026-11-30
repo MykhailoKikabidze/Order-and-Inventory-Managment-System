@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
+from inventory.models import Stock, Warehouse
 
 
 def create_products():
@@ -89,6 +90,37 @@ class ProductAdminTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
         self.assertTrue(Product.objects.filter(sku="CHAIR-001").exists())
+
+    def test_product_with_stock_cannot_change_base_unit_in_admin(self):
+        product = Product.objects.create(sku="ABC-1", name="Product", base_unit="kg")
+        warehouse = Warehouse.objects.create(
+            code="WH-1",
+            name="Warehouse",
+            street="Street",
+            city="City",
+            postal_code="00000",
+        )
+        Stock.objects.create(product=product, warehouse=warehouse, quantity="1.250")
+
+        response = self.client.post(
+            reverse("admin:catalogue_product_change", args=[product.pk]),
+            {
+                "name": "Product",
+                "description": "",
+                "base_unit": "each",
+                "is_active": "on",
+                "_save": "Save",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["adminform"].form,
+            "base_unit",
+            "The base unit cannot be changed while stock records exist.",
+        )
+        product.refresh_from_db()
+        self.assertEqual(product.base_unit, "kg")
 
 
 class ProductAdminPermissionsTests(TestCase):
