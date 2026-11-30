@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -17,6 +18,22 @@ class Product(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        super().clean()
+        if (
+            self.pk
+            and Product.objects.using(self._state.db)
+            .filter(pk=self.pk)
+            .exclude(base_unit=self.base_unit)
+            .exists()
+            and self.stock_set.exists()
+        ):
+            raise ValidationError(
+                {
+                    "base_unit": "The base unit cannot be changed while stock records exist."
+                }
+            )
 
     class Meta:
         constraints = (
