@@ -51,5 +51,5 @@ class Stock(models.Model):
             models.CheckConstraint(
                 condition=models.Q(quantity__gte=0),
                 name="stock_quantity_non_negative",
-            )
+            ),
         )
