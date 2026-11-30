@@ -1,4 +1,7 @@
+from decimal import Decimal
+
 from catalogue.models import Product
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -41,6 +44,16 @@ class Stock(models.Model):
     product = models.ForeignKey(Product, on_delete=models.PROTECT)
     warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
+
+    def clean(self):
+        super().clean()
+        if (
+            isinstance(self.quantity, Decimal)
+            and self.quantity.is_finite()
+            and self.quantity != self.quantity.to_integral_value()
+            and Product.objects.filter(pk=self.product_id, base_unit="each").exists()
+        ):
+            raise ValidationError({"quantity": "Items must have a whole quantity."})
 
     class Meta:
         constraints = (
