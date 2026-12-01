@@ -1,8 +1,8 @@
+from catalogue.models import Product
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
-from catalogue.models import Product
 from inventory.models import Stock, Warehouse
 
 

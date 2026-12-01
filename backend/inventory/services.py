@@ -22,7 +22,7 @@ def record_stock_movement(
     stock, _ = Stock.objects.select_for_update().get_or_create(
         product=product,
         warehouse=warehouse,
-        defaults={"quantity": Decimal("0")},
+        defaults={"quantity": Decimal(0)},
     )
 
     movement = StockMovement(

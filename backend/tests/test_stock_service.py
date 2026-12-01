@@ -82,7 +82,7 @@ class StockServiceTest(TestCase):
             product=self.product,
             warehouse=self.warehouse,
             movement_type=MovementType.CORRECTION,
-            quantity_change=Decimal("5"),
+            quantity_change=Decimal(5),
             reason="Test Reason",
             user=self.user,
         )
@@ -93,7 +93,7 @@ class StockServiceTest(TestCase):
             product=self.product, warehouse=self.warehouse
         ).get()
 
-        self.assertEqual(stock.quantity, Decimal("5"))
+        self.assertEqual(stock.quantity, Decimal(5))
 
     def test_correction_cannot_make_stock_negative(self):
         stock = self.create_stock()
@@ -179,7 +179,7 @@ class StockServiceTest(TestCase):
         self.product.base_unit = "each"
         self.product.save(update_fields=["base_unit"])
 
-        stock = self.create_stock(quantity=Decimal("1"))
+        stock = self.create_stock(quantity=Decimal(1))
 
         with self.assertRaises(ValidationError):
             record_stock_movement(
@@ -203,7 +203,7 @@ class StockServiceTest(TestCase):
 
         stock.refresh_from_db()
         self.assertFalse(StockMovement.objects.filter(stock=stock).exists())
-        self.assertEqual(stock.quantity, Decimal("1"))
+        self.assertEqual(stock.quantity, Decimal(1))
 
     def test_negative_correction_with_no_stock(self):
         with self.assertRaises(ValidationError):
@@ -224,7 +224,7 @@ class StockServiceTest(TestCase):
         self.assertFalse(StockMovement.objects.filter(created_by=self.user).exists())
 
     def test_rejecting_movement_on_inactive_warehouse(self):
-        stock = self.create_stock(quantity=Decimal("0"))
+        stock = self.create_stock(quantity=Decimal(0))
 
         self.warehouse.is_active = False
         self.warehouse.save(update_fields=["is_active"])
@@ -244,5 +244,5 @@ class StockServiceTest(TestCase):
                 )
 
         stock.refresh_from_db()
-        self.assertEqual(stock.quantity, Decimal("0"))
+        self.assertEqual(stock.quantity, Decimal(0))
         self.assertFalse(StockMovement.objects.filter(created_by=self.user).exists())
