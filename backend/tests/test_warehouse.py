@@ -1,6 +1,9 @@
 from django.db import IntegrityError, transaction
 from django.test import TestCase
-from inventory.models import Warehouse
+from catalogue.models import Product
+from inventory.models import Warehouse, Stock
+from decimal import Decimal
+from django.core.exceptions import ValidationError
 
 
 class WarehouseTest(TestCase):
@@ -16,7 +19,7 @@ class WarehouseTest(TestCase):
 
         fields.update(**overrides)
 
-        Warehouse.objects.create(**fields)
+        return Warehouse.objects.create(**fields)
 
     def test_code_is_unique_ignoring_case(self):
         self.create_warehouse()
@@ -69,3 +72,44 @@ class WarehouseTest(TestCase):
     def test_warehouse_postal_code_empty_string_validation(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             self.create_warehouse(postal_code="")
+
+    def test_rejecting_warehouse_deactivation_when_has_a_nonzero_stock(self):
+        product = Product.objects.create(
+            sku="ABC-1",
+            name="Test Product",
+            description="Test Description",
+            base_unit="kg",
+            is_active=True,
+        )
+
+        warehouse = self.create_warehouse()
+
+        Stock.objects.create(
+            product=product, warehouse=warehouse, quantity=Decimal("1.2")
+        )
+
+        warehouse.is_active = False
+
+        with self.assertRaises(ValidationError) as error:
+            warehouse.full_clean()
+
+        self.assertIn("is_active", error.exception.message_dict)
+
+    def test_confirming_warehouse_deactivation_when_has_a_zero_stock(self):
+        product = Product.objects.create(
+            sku="ABC-1",
+            name="Test Product",
+            description="Test Description",
+            base_unit="kg",
+            is_active=True,
+        )
+
+        warehouse = self.create_warehouse()
+
+        Stock.objects.create(
+            product=product, warehouse=warehouse, quantity=Decimal("0")
+        )
+
+        warehouse.is_active = False
+
+        warehouse.full_clean()
