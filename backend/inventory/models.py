@@ -15,6 +15,24 @@ class Warehouse(models.Model):
     postal_code = models.CharField(max_length=20)
     is_active = models.BooleanField(default=True)
 
+    def clean(self):
+        super().clean()
+
+        if self.pk is not None and not self.is_active:
+            was_active = (
+                type(self)
+                .objects.filter(
+                    pk=self.pk,
+                    is_active=True,
+                )
+                .exists()
+            )
+
+            if was_active and self.stock_set.filter(quantity__gt=0).exists():
+                raise ValidationError(
+                    {"is_active": "Cannot deactivate a warehouse with nonzero stock."}
+                )
+
     class Meta:
         constraints = (
             models.UniqueConstraint(Lower("code"), name="unique_lower_code_ci"),
