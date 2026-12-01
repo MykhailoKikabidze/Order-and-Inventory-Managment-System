@@ -27,52 +27,39 @@ class StockTest(TestCase):
             is_active=True,
         )
 
+    def create_stock(self, **overrides):
+        fields = {
+            "product": self.product,
+            "warehouse": self.warehouse,
+            "quantity": Decimal("1.250"),
+        }
+
+        fields.update(**overrides)
+
+        return Stock.objects.create(**fields)
+
     def test_stock_can_store_fractional_quantity(self):
-        stock = Stock.objects.create(
-            product=self.product,
-            warehouse=self.warehouse,
-            quantity="1.250",
-        )
+        stock = self.create_stock()
 
         stock.refresh_from_db()
         self.assertEqual(stock.quantity, Decimal("1.250"))
 
     def test_quantity_cannot_be_negative(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Stock.objects.create(
-                product=self.product,
-                warehouse=self.warehouse,
-                quantity="-1.250",
-            )
+            self.create_stock(quantity=Decimal("-1.250"))
 
     def test_quantity_cannot_be_NaN(self):
         with self.assertRaises(ValidationError):
-            Stock.objects.create(
-                product=self.product,
-                warehouse=self.warehouse,
-                quantity=Decimal("NaN"),
-            )
+            self.create_stock(quantity=Decimal("NaN"))
 
     def test_product_warehouse_pair_is_unique(self):
-        Stock.objects.create(
-            product=self.product,
-            warehouse=self.warehouse,
-            quantity="1.250",
-        )
+        self.create_stock()
 
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Stock.objects.create(
-                product=self.product,
-                warehouse=self.warehouse,
-                quantity="13.150",
-            )
+            self.create_stock(quantity=Decimal("13.150"))
 
     def test_quantity_can_be_zero(self):
-        stock = Stock.objects.create(
-            product=self.product,
-            warehouse=self.warehouse,
-            quantity="0",
-        )
+        stock = self.create_stock(quantity="0")
 
         stock.refresh_from_db()
 
@@ -88,17 +75,9 @@ class StockTest(TestCase):
             is_active=True,
         )
 
-        stock = Stock.objects.create(
-            product=self.product,
-            warehouse=self.warehouse,
-            quantity="0",
-        )
+        stock = self.create_stock()
 
-        second_stock = Stock.objects.create(
-            product=self.product,
-            warehouse=second_warehouse,
-            quantity="0",
-        )
+        second_stock = self.create_stock(warehouse=second_warehouse)
 
         self.assertEqual(stock.product, second_stock.product)
 
@@ -111,28 +90,20 @@ class StockTest(TestCase):
             is_active=True,
         )
 
-        stock = Stock.objects.create(
-            product=self.product, warehouse=self.warehouse, quantity="1.5"
-        )
+        stock = self.create_stock()
 
-        second_stock = Stock.objects.create(
-            product=second_product, warehouse=self.warehouse, quantity="55"
-        )
+        second_stock = self.create_stock(product=second_product)
 
         self.assertEqual(stock.warehouse, second_stock.warehouse)
 
     def test_product_protect_rule(self):
-        Stock.objects.create(
-            product=self.product, warehouse=self.warehouse, quantity="1.5"
-        )
+        self.create_stock()
 
         with self.assertRaises(ProtectedError), transaction.atomic():
             self.product.delete()
 
     def test_warehouse_protect_rule(self):
-        Stock.objects.create(
-            product=self.product, warehouse=self.warehouse, quantity="1.5"
-        )
+        self.create_stock()
 
         with self.assertRaises(ProtectedError), transaction.atomic():
             self.warehouse.delete()
@@ -141,9 +112,7 @@ class StockTest(TestCase):
         self.product.base_unit = "each"
         self.product.save()
 
-        stock = Stock(
-            product=self.product, warehouse=self.warehouse, quantity=Decimal("1.250")
-        )
+        stock = self.create_stock()
 
         with self.assertRaises(ValidationError) as error:
             stock.full_clean()
@@ -153,25 +122,15 @@ class StockTest(TestCase):
         self.product.base_unit = "each"
         self.product.save()
 
-        stock = Stock(
-            product=self.product,
-            warehouse=self.warehouse,
-            quantity=Decimal("2.000"),
-        )
+        stock = self.create_stock(quantity=Decimal("2.000"))
         stock.full_clean()
 
     def test_fractional_quantity_when_unit_is_measured(self):
-        stock = Stock(
-            product=self.product,
-            warehouse=self.warehouse,
-            quantity=Decimal("1.250"),
-        )
+        stock = self.create_stock()
         stock.full_clean()
 
     def test_product_with_stock_cannot_change_base_unit(self):
-        Stock.objects.create(
-            product=self.product, warehouse=self.warehouse, quantity="1.250"
-        )
+        self.create_stock()
 
         self.product.base_unit = "each"
 
@@ -180,9 +139,7 @@ class StockTest(TestCase):
         self.assertIn("base_unit", error.exception.message_dict)
 
     def test_product_with_zero_stock_cannot_change_base_unit(self):
-        Stock.objects.create(
-            product=self.product, warehouse=self.warehouse, quantity="0"
-        )
+        self.create_stock(quantity="0")
         self.product.base_unit = "each"
 
         with self.assertRaises(ValidationError) as error:
@@ -190,9 +147,7 @@ class StockTest(TestCase):
         self.assertIn("base_unit", error.exception.message_dict)
 
     def test_product_with_stock_can_update_other_fields(self):
-        Stock.objects.create(
-            product=self.product, warehouse=self.warehouse, quantity="1.250"
-        )
+        self.create_stock()
         self.product.name = "Updated Product"
 
         self.product.full_clean()
