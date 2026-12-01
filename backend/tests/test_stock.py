@@ -92,7 +92,7 @@ class StockTest(TestCase):
 
         stock = self.create_stock()
 
-        second_stock = self.create_stock(product=second_product)
+        second_stock = self.create_stock(product=second_product, quantity="2")
 
         self.assertEqual(stock.warehouse, second_stock.warehouse)
 
@@ -112,7 +112,11 @@ class StockTest(TestCase):
         self.product.base_unit = "each"
         self.product.save()
 
-        stock = self.create_stock()
+        stock = Stock(
+            product=self.product,
+            warehouse=self.warehouse,
+            quantity=Decimal("1.250"),
+        )
 
         with self.assertRaises(ValidationError) as error:
             stock.full_clean()
