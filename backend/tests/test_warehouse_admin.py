@@ -2,7 +2,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
-from inventory.models import Warehouse
+from catalogue.models import Product
+from inventory.models import Stock, Warehouse
 
 
 def create_warehouses():
@@ -194,6 +195,48 @@ class WarehouseAdminPermissionTests(TestCase):
         self.assertEqual(warehouse.street, "Birch Lane")
         self.assertEqual(warehouse.city, "Bristol")
         self.assertEqual(warehouse.postal_code, "99999")
+
+    def test_staff_cannot_deactivate_warehouse_with_nonzero_stock(self):
+        self.grant_permission("change_warehouse")
+
+        product = Product.objects.create(
+            sku="ABC-1",
+            name="Test Product",
+            base_unit="kg",
+        )
+        warehouse = Warehouse.objects.create(
+            code="WH-1",
+            name="Central",
+            street="Maple Road",
+            city="Oxford",
+            postal_code="00000",
+            is_active=True,
+        )
+        Stock.objects.create(
+            product=product,
+            warehouse=warehouse,
+            quantity="1.250",
+        )
+
+        response = self.client.post(
+            reverse("admin:inventory_warehouse_change", args=[warehouse.pk]),
+            {
+                "name": "Central",
+                "street": "Maple Road",
+                "city": "Oxford",
+                "postal_code": "00000",
+                "_save": "Save",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["adminform"].form,
+            "is_active",
+            "Cannot deactivate a warehouse with nonzero stock.",
+        )
+        warehouse.refresh_from_db()
+        self.assertTrue(warehouse.is_active)
 
     def test_staff_with_permission_can_deactivate_warehouse_from_list(self):
         self.grant_permission("change_warehouse")
