@@ -125,9 +125,7 @@ class StockMovementAdminTests(TestCase):
     def test_staff_with_permission_can_visit_record_page(self):
         self.grant_permission("add_stockmovement")
 
-        response = self.client.get(
-            reverse("admin:inventory_stockmovement_record")
-        )
+        response = self.client.get(reverse("admin:inventory_stockmovement_record"))
 
         self.assertEqual(response.status_code, 200)
         self.assertIsInstance(response.context["form"], StockMovementForm)
@@ -143,12 +141,16 @@ class StockMovementAdminTests(TestCase):
                 "warehouse": self.warehouse.pk,
                 "movement_type": MovementType.RECEIPT,
                 "quantity_change": Decimal("1.5"),
-                "reason": "Some Reason"
-            }
+                "reason": "Some Reason",
+            },
         )
 
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(StockMovement.objects.filter(created_by=self.user, reason="Some Reason").exists())
+        self.assertTrue(
+            StockMovement.objects.filter(
+                created_by=self.user, reason="Some Reason"
+            ).exists()
+        )
 
         self.stock.refresh_from_db()
 
@@ -167,21 +169,18 @@ class StockMovementAdminTests(TestCase):
                 "warehouse": self.warehouse.pk,
                 "movement_type": MovementType.CORRECTION,
                 "quantity_change": Decimal("-4.5"),
-                "reason": "Some Reason"
-            }
+                "reason": "Some Reason",
+            },
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(
-            response.context["form"].non_field_errors()
-        )
+        self.assertTrue(response.context["form"].non_field_errors())
         self.assertFalse(StockMovement.objects.filter(reason="Some Reason").exists())
 
         self.stock.refresh_from_db()
 
         self.assertEqual(self.stock.quantity, Decimal("3.75"))
 
-    
     def test_staff_without_permission_canoot_add_record(self):
         response = self.client.post(
             reverse("admin:inventory_stockmovement_record"),
@@ -190,8 +189,8 @@ class StockMovementAdminTests(TestCase):
                 "warehouse": self.warehouse.pk,
                 "movement_type": MovementType.RECEIPT,
                 "quantity_change": Decimal("1.5"),
-                "reason": "Some Reason"
-            }
+                "reason": "Some Reason",
+            },
         )
 
         self.assertEqual(response.status_code, 403)
@@ -205,24 +204,22 @@ class StockMovementAdminTests(TestCase):
         self.grant_permission("view_stockmovement")
         self.grant_permission("add_stockmovement")
 
-        response = self.client.get(
-            reverse("admin:inventory_stockmovement_changelist")
-        )
+        response = self.client.get(reverse("admin:inventory_stockmovement_changelist"))
 
         self.assertContains(response, reverse("admin:inventory_stockmovement_record"))
 
     def test_staff_without_permission_cannot_see_edit_link(self):
         self.grant_permission("view_stockmovement")
 
-        response = self.client.get(
-            reverse("admin:inventory_stockmovement_changelist")
+        response = self.client.get(reverse("admin:inventory_stockmovement_changelist"))
+
+        self.assertNotContains(
+            response, reverse("admin:inventory_stockmovement_record")
         )
 
-        self.assertNotContains(response, reverse("admin:inventory_stockmovement_record"))
-
-    def test_staff_with_permission_cannot_add_record_with_invalid_type_field(self):
+    def test_staff_with_permission_cannot_add_record_with_blank_reason(self):
         self.grant_permission("add_stockmovement")
-        
+
         response = self.client.post(
             reverse("admin:inventory_stockmovement_record"),
             {
@@ -230,17 +227,15 @@ class StockMovementAdminTests(TestCase):
                 "warehouse": self.warehouse.pk,
                 "movement_type": MovementType.RECEIPT,
                 "quantity_change": Decimal("1.5"),
-                "reason": ""
-            }
+                "reason": "",
+            },
         )
 
         self.assertEqual(response.status_code, 200)
         self.assertFormError(
-            response.context["form"],
-            "reason",
-            "This field is required."
+            response.context["form"], "reason", "This field is required."
         )
-        self.assertFalse(StockMovement.objects.filter(reason="Some Reason").exists())
+        self.assertEqual(StockMovement.objects.count(), 1)
 
         self.stock.refresh_from_db()
 
