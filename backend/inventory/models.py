@@ -15,6 +15,9 @@ class Warehouse(models.Model):
     postal_code = models.CharField(max_length=20)
     is_active = models.BooleanField(default=True)
 
+    def __str__(self):
+        return f"{self.code} - {self.name}"
+
     def clean(self):
         super().clean()
 
@@ -63,6 +66,9 @@ class Stock(models.Model):
     product = models.ForeignKey(Product, on_delete=models.PROTECT)
     warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
+
+    def __str__(self) -> str:
+        return f"Warehouse: {self.warehouse}, Product: {self.product}"
 
     def clean(self):
         super().clean()
