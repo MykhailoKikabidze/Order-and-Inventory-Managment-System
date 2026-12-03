@@ -33,16 +33,17 @@ Redis and other technologies may be added later when needed.
 
 ## Project status
 
-Product and warehouse models and admin, and the stock model, are implemented.
-Stock movement workflows and orders are not implemented yet.
+Product, warehouse, and stock models and their workflows are implemented,
+including stock movement recording. Orders are not implemented yet.
 
 Stock model validation requires whole quantities for products measured in
 `each` and prevents changing a product's base unit once stock records exist,
 including records with zero quantity. Django Admin forms run model validation;
 other stock and product workflows must call `full_clean()` before saving.
 Ordinary ORM saves, bulk updates, and direct SQL can bypass these checks.
-Validation alone does not prevent concurrent changes; future stock workflows
-must address concurrency.
+Stock movement recording uses an atomic service and row locks to protect
+quantity changes from concurrent updates. Other workflows that change stock
+must use appropriate concurrency control.
 
 ## Local setup
 
