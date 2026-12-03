@@ -3,7 +3,7 @@ from decimal import Decimal
 from catalogue.models import Product
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import connection, models
 from django.db.models.functions import Lower
 
 
@@ -22,14 +22,12 @@ class Warehouse(models.Model):
         super().clean()
 
         if self.pk is not None and not self.is_active:
-            was_active = (
-                type(self)
-                .objects.filter(
-                    pk=self.pk,
-                    is_active=True,
-                )
-                .exists()
-            )
+            active_warehouse = type(self).objects.filter(pk=self.pk, is_active=True)
+
+            if connection.in_atomic_block:
+                active_warehouse = active_warehouse.select_for_update()
+
+            was_active = active_warehouse.exists()
 
             if was_active and self.stock_set.filter(quantity__gt=0).exists():
                 raise ValidationError(

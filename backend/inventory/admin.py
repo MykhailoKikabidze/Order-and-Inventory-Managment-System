@@ -14,7 +14,6 @@ from .services import record_stock_movement
 class WarehouseAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "city", "is_active")
     search_fields = ("code", "name", "city", "street", "postal_code")
-    list_editable = ("is_active",)
 
     def get_readonly_fields(self, request, obj=None):
         if obj is not None:
@@ -62,8 +61,7 @@ class StockMovementAdmin(admin.ModelAdmin):
             return HttpResponseNotAllowed(["GET", "POST"])
 
         if request.method == "GET":
-
-            context= {
+            context = {
                 **self.admin_site.each_context(request),
                 "title": "Record stock movement",
                 "form": StockMovementForm(),
@@ -90,10 +88,10 @@ class StockMovementAdmin(admin.ModelAdmin):
                 messages.success(request, "Record saved.")
                 return redirect("admin:inventory_stockmovement_record")
 
-        context= {
+        context = {
             **self.admin_site.each_context(request),
             "title": "Record stock movement",
             "form": form,
         }
 
-        return render(request, "admin/inventory/stockmovement/record.html", context)        
+        return render(request, "admin/inventory/stockmovement/record.html", context)

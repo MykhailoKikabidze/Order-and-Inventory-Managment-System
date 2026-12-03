@@ -238,32 +238,6 @@ class WarehouseAdminPermissionTests(TestCase):
         warehouse.refresh_from_db()
         self.assertTrue(warehouse.is_active)
 
-    def test_staff_with_permission_can_deactivate_warehouse_from_list(self):
-        self.grant_permission("change_warehouse")
-
-        warehouse = Warehouse.objects.create(
-            code="WH-1",
-            name="Central",
-            street="Maple Road",
-            city="Oxford",
-            postal_code="00000",
-            is_active=True,
-        )
-
-        response = self.client.post(
-            reverse("admin:inventory_warehouse_changelist"),
-            {
-                "form-TOTAL_FORMS": "1",
-                "form-INITIAL_FORMS": "1",
-                "form-0-id": str(warehouse.pk),
-                "_save": "Save",
-            },
-        )
-
-        self.assertEqual(response.status_code, 302)
-        warehouse.refresh_from_db()
-        self.assertFalse(warehouse.is_active)
-
     def test_staff_with_permission_can_search_warehouse(self):
         create_warehouses()
 
