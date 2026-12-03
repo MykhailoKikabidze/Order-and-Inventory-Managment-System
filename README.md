@@ -86,6 +86,35 @@ automatically when the app starts:
 docker compose --env-file backend/.env exec app .venv/bin/python manage.py migrate
 ```
 
+### First inventory workflow
+
+On a new database, create an administrator account:
+
+```bash
+docker compose --env-file backend/.env exec app .venv/bin/python manage.py createsuperuser
+```
+
+Open http://127.0.0.1:8000/admin/ and sign in. A superuser has the permissions
+needed for this walkthrough.
+
+1. Under **Catalogue > Products**, add a product with a unique SKU, name, and
+   base unit. The description is optional. Products measured in `each` require
+   whole-number stock quantities.
+2. Under **Inventory > Warehouses**, add a warehouse with a unique code, name,
+   street, city, and postal code.
+3. Under **Inventory > Stock movements**, choose **Record stock movement**.
+   Select the product and an active warehouse, choose **Receipt**, enter a
+   positive quantity, and provide a reason. For starting stock, a reason such
+   as `Opening balance` makes the purpose clear. The first successful movement
+   creates the stock record and records the balance and movement history.
+4. Under **Inventory > Stocks**, confirm the product, warehouse, and current
+   quantity. This page is read-only; use another stock movement to change a
+   balance. Use **Correction** for adjustments. A negative correction cannot
+   reduce stock below zero.
+
+The movement form accepts inactive products as well as active products, but
+only offers active warehouses.
+
 Open http://127.0.0.1:8000/ in your browser. After changing application code,
 rebuild the image with `docker compose --env-file backend/.env up -d --build`.
 To stop the services without removing their data:
