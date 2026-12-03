@@ -5,7 +5,7 @@ from django.shortcuts import redirect, render
 from django.urls import path
 
 from .forms import StockMovementForm
-from .models import StockMovement, Warehouse
+from .models import Stock, StockMovement, Warehouse
 from .services import record_stock_movement
 
 
@@ -95,3 +95,29 @@ class StockMovementAdmin(admin.ModelAdmin):
         }
 
         return render(request, "admin/inventory/stockmovement/record.html", context)
+
+
+@admin.register(Stock)
+class StockAdmin(admin.ModelAdmin):
+    list_display = ("product", "warehouse", "quantity")
+
+    list_filter = ("product", "warehouse")
+
+    search_fields = (
+        "product__sku",
+        "product__name",
+        "warehouse__code",
+        "warehouse__name",
+        "warehouse__city",
+        "warehouse__street",
+        "warehouse__postal_code",
+    )
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_add_permission(self, request):
+        return False
