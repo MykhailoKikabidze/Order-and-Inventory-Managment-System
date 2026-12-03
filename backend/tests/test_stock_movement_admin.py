@@ -1,33 +1,20 @@
 from decimal import Decimal
 
-from catalogue.models import Product
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 from inventory.forms import StockMovementForm
-from inventory.models import MovementType, Stock, StockMovement, Warehouse
+from inventory.models import MovementType, Stock, StockMovement
 from inventory.services import record_stock_movement
+from tests.factories import create_product, create_warehouse
 
 
 class StockMovementAdminTests(TestCase):
     def setUp(self):
-        self.product = Product.objects.create(
-            sku="ABC-1",
-            name="Test Product",
-            description="Test Description",
-            base_unit="kg",
-            is_active=True,
-        )
+        self.product = create_product()
 
-        self.warehouse = Warehouse.objects.create(
-            code="WH-1",
-            name="Test Warehouse",
-            street="Test Street",
-            city="Test City",
-            postal_code="00000",
-            is_active=True,
-        )
+        self.warehouse = create_warehouse()
 
         self.stock = Stock.objects.create(
             product=self.product, warehouse=self.warehouse, quantity="1.25"
@@ -181,7 +168,7 @@ class StockMovementAdminTests(TestCase):
 
         self.assertEqual(self.stock.quantity, Decimal("3.75"))
 
-    def test_staff_without_permission_canoot_add_record(self):
+    def test_staff_without_permission_cannot_record_stock_movement(self):
         response = self.client.post(
             reverse("admin:inventory_stockmovement_record"),
             {
@@ -200,7 +187,7 @@ class StockMovementAdminTests(TestCase):
 
         self.assertEqual(self.stock.quantity, Decimal("3.75"))
 
-    def test_staff_with_permissions_see_edit_link(self):
+    def test_staff_with_view_and_add_permissions_can_see_record_link(self):
         self.grant_permission("view_stockmovement")
         self.grant_permission("add_stockmovement")
 

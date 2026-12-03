@@ -1,4 +1,4 @@
-from django.test import Client, TestCase  # type: ignore[reportMissingImports]
+from django.test import Client, TestCase
 
 
 class AdminTests(TestCase):

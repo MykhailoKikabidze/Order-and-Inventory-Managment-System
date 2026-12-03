@@ -1,31 +1,18 @@
 from decimal import Decimal
 
-from catalogue.models import Product
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
-from inventory.models import MovementType, Stock, StockMovement, Warehouse
+from inventory.models import MovementType, Stock, StockMovement
 from inventory.services import record_stock_movement
+from tests.factories import create_product, create_warehouse
 
 
 class StockServiceTest(TestCase):
     def setUp(self):
-        self.product = Product.objects.create(
-            sku="ABC-1",
-            name="Test Product",
-            description="Test Description",
-            base_unit="kg",
-            is_active=True,
-        )
+        self.product = create_product()
 
-        self.warehouse = Warehouse.objects.create(
-            code="WH-1",
-            name="Test Warehouse",
-            street="Test Street",
-            city="Test City",
-            postal_code="00000",
-            is_active=True,
-        )
+        self.warehouse = create_warehouse()
 
         self.user = get_user_model().objects.create_user(
             username="staff",

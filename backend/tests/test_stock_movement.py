@@ -1,32 +1,18 @@
 from datetime import datetime
 from decimal import Decimal
 
-from catalogue.models import Product
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
-from inventory.models import MovementType, Stock, StockMovement, Warehouse
+from inventory.models import MovementType, Stock, StockMovement
+from tests.factories import create_product, create_warehouse
 
 
 class StockMovementTest(TestCase):
     def setUp(self):
-        self.product = Product.objects.create(
-            sku="ABC-1",
-            name="Test Product",
-            description="Test Description",
-            base_unit="kg",
-            is_active=True,
-        )
-
-        self.warehouse = Warehouse.objects.create(
-            code="WH-1",
-            name="Test Warehouse",
-            street="Test Street",
-            city="Test City",
-            postal_code="00000",
-            is_active=True,
-        )
+        self.product = create_product()
+        self.warehouse = create_warehouse(name="Test Warehouse")
 
         self.stock = Stock.objects.create(
             product=self.product, warehouse=self.warehouse, quantity="1.25"
@@ -101,12 +87,11 @@ class StockMovementTest(TestCase):
                 self.create_stock_movement(reason=reason)
 
     def test_fractional_quantity_change_when_unit_is_each(self):
-        second_product = Product.objects.create(
+        second_product = create_product(
             sku="ABC-2",
             name="Test Product 2",
             description="Test Description 2",
             base_unit="each",
-            is_active=True,
         )
 
         second_stock = Stock.objects.create(
@@ -128,12 +113,11 @@ class StockMovementTest(TestCase):
         self.assertIn("quantity_change", error.exception.message_dict)
 
     def test_whole_quantity_change_when_unit_is_each(self):
-        second_product = Product.objects.create(
+        second_product = create_product(
             sku="ABC-2",
             name="Test Product 2",
             description="Test Description 2",
             base_unit="each",
-            is_active=True,
         )
 
         second_stock = Stock.objects.create(
@@ -152,7 +136,7 @@ class StockMovementTest(TestCase):
 
         stock_movement.full_clean()
 
-    def test_fractial_quantity_change_when_unit_is_measured(self):
+    def test_fractional_quantity_change_when_unit_is_measured(self):
         stock_movement = StockMovement(
             stock=self.stock,
             quantity_change="2.5",
