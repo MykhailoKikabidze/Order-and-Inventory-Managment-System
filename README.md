@@ -34,7 +34,8 @@ Redis and other technologies may be added later when needed.
 ## Project status
 
 Product, warehouse, and stock models and their workflows are implemented,
-including stock movement recording. Orders are not implemented yet.
+including stock movement recording. The draft order model is implemented, but
+order items and order workflows are not implemented yet.
 
 Stock model validation requires whole quantities for products measured in
 `each` and prevents changing a product's base unit once stock records exist,
