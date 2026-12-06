@@ -34,17 +34,19 @@ Redis and other technologies may be added later when needed.
 ## Project status
 
 Product, warehouse, and stock models and their workflows are implemented,
-including stock movement recording. The draft order model is implemented, but
-order items and order workflows are not implemented yet.
+including stock movement recording. Draft order and order item models are
+implemented, but order workflows are not implemented yet.
 
-Stock model validation requires whole quantities for products measured in
-`each` and prevents changing a product's base unit once stock records exist,
-including records with zero quantity. Django Admin forms run model validation;
-other stock and product workflows must call `full_clean()` before saving.
+Stock and order item model validation require whole quantities for products
+measured in `each`. Product model validation prevents changing a product's base
+unit while stock records (including zero-quantity records) or order items exist.
+Django Admin forms run model validation; other stock, order item, and product
+workflows must call `full_clean()` before saving.
 Ordinary ORM saves, bulk updates, and direct SQL can bypass these checks.
 Stock movement recording uses an atomic service and row locks to protect
 quantity changes from concurrent updates. Other workflows that change stock
-must use appropriate concurrency control.
+or create order items must use appropriate concurrency control, including when
+products' base units can change concurrently.
 
 ## Local setup
 
