@@ -7,9 +7,10 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.test import TransactionTestCase
-from inventory.models import MovementType, Stock, StockMovement
+from inventory.models import MovementType, StockMovement
 from inventory.services import record_stock_movement
-from tests.factories import create_product, create_warehouse
+
+from tests.factories import create_product, create_stock, create_warehouse
 
 
 class StockServiceConcurrencyTest(TransactionTestCase):
@@ -24,7 +25,7 @@ class StockServiceConcurrencyTest(TransactionTestCase):
             is_staff=True,
         )
 
-        self.stock = Stock.objects.create(
+        self.stock = create_stock(
             product=self.product,
             warehouse=self.warehouse,
             quantity=Decimal(1),

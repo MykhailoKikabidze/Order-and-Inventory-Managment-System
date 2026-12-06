@@ -7,6 +7,8 @@ from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from inventory.models import Stock, Warehouse
 
+from tests.factories import create_stock
+
 
 class StockTest(TestCase):
     def setUp(self):
@@ -36,7 +38,7 @@ class StockTest(TestCase):
 
         fields.update(**overrides)
 
-        return Stock.objects.create(**fields)
+        return create_stock(**fields)
 
     def test_stock_can_store_fractional_quantity(self):
         stock = self.create_stock()
@@ -59,7 +61,7 @@ class StockTest(TestCase):
             self.create_stock(quantity=Decimal("13.150"))
 
     def test_quantity_can_be_zero(self):
-        stock = self.create_stock(quantity="0")
+        stock = self.create_stock(quantity=Decimal(0))
 
         stock.refresh_from_db()
 
@@ -92,7 +94,7 @@ class StockTest(TestCase):
 
         stock = self.create_stock()
 
-        second_stock = self.create_stock(product=second_product, quantity="2")
+        second_stock = self.create_stock(product=second_product, quantity=Decimal(2))
 
         self.assertEqual(stock.warehouse, second_stock.warehouse)
 
@@ -143,7 +145,7 @@ class StockTest(TestCase):
         self.assertIn("base_unit", error.exception.message_dict)
 
     def test_product_with_zero_stock_cannot_change_base_unit(self):
-        self.create_stock(quantity="0")
+        self.create_stock(quantity=Decimal(0))
         self.product.base_unit = "each"
 
         with self.assertRaises(ValidationError) as error:

@@ -4,8 +4,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
-from inventory.models import Stock
-from tests.factories import create_product, create_warehouse
+
+from tests.factories import create_product, create_stock, create_warehouse
 
 
 class StockAdminTests(TestCase):
@@ -36,13 +36,13 @@ class StockAdminTests(TestCase):
             postal_code="11111",
         )
 
-        self.first_stock = Stock.objects.create(
+        self.first_stock = create_stock(
             product=self.first_product,
             warehouse=self.first_warehouse,
             quantity=Decimal("2.5"),
         )
 
-        Stock.objects.create(
+        create_stock(
             product=self.first_product,
             warehouse=self.second_warehouse,
             quantity=Decimal("1.5"),
@@ -55,7 +55,7 @@ class StockAdminTests(TestCase):
             base_unit="kg",
         )
 
-        Stock.objects.create(
+        create_stock(
             product=self.second_product,
             warehouse=self.first_warehouse,
             quantity=Decimal("1.7"),

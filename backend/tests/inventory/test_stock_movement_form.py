@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.test import TestCase
 from inventory.forms import StockMovementForm
 from inventory.models import MovementType
+
 from tests.factories import create_product, create_warehouse
 
 

@@ -5,7 +5,8 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from inventory.models import MovementType, Stock, StockMovement
 from inventory.services import record_stock_movement
-from tests.factories import create_product, create_warehouse
+
+from tests.factories import create_product, create_stock, create_warehouse
 
 
 class StockServiceTest(TestCase):
@@ -21,7 +22,7 @@ class StockServiceTest(TestCase):
         )
 
     def create_stock(self, quantity=Decimal("1.25")):
-        return Stock.objects.create(
+        return create_stock(
             product=self.product,
             warehouse=self.warehouse,
             quantity=quantity,

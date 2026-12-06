@@ -3,8 +3,8 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
-from inventory.models import Stock
-from tests.factories import create_product, create_warehouse
+
+from tests.factories import create_product, create_stock, create_warehouse
 
 
 class WarehouseTest(TestCase):
@@ -64,9 +64,7 @@ class WarehouseTest(TestCase):
         product = create_product()
         warehouse = create_warehouse()
 
-        Stock.objects.create(
-            product=product, warehouse=warehouse, quantity=Decimal("1.2")
-        )
+        create_stock(product=product, warehouse=warehouse, quantity=Decimal("1.2"))
 
         warehouse.is_active = False
 
@@ -79,7 +77,7 @@ class WarehouseTest(TestCase):
         product = create_product()
         warehouse = create_warehouse()
 
-        Stock.objects.create(product=product, warehouse=warehouse, quantity=Decimal(0))
+        create_stock(product=product, warehouse=warehouse, quantity=Decimal(0))
 
         warehouse.is_active = False
 

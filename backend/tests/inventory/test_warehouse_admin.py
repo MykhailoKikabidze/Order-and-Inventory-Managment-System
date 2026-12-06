@@ -1,9 +1,13 @@
+from decimal import Decimal
+
 from catalogue.models import Product
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
-from inventory.models import Stock, Warehouse
+from inventory.models import Warehouse
+
+from tests.factories import create_stock
 
 
 def create_warehouses():
@@ -212,10 +216,10 @@ class WarehouseAdminPermissionTests(TestCase):
             postal_code="00000",
             is_active=True,
         )
-        Stock.objects.create(
+        create_stock(
             product=product,
             warehouse=warehouse,
-            quantity="1.250",
+            quantity=Decimal("1.250"),
         )
 
         response = self.client.post(

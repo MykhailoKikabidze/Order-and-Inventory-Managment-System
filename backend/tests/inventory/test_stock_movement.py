@@ -5,8 +5,9 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
-from inventory.models import MovementType, Stock, StockMovement
-from tests.factories import create_product, create_warehouse
+from inventory.models import MovementType, StockMovement
+
+from tests.factories import create_product, create_stock, create_warehouse
 
 
 class StockMovementTest(TestCase):
@@ -14,9 +15,7 @@ class StockMovementTest(TestCase):
         self.product = create_product()
         self.warehouse = create_warehouse(name="Test Warehouse")
 
-        self.stock = Stock.objects.create(
-            product=self.product, warehouse=self.warehouse, quantity="1.25"
-        )
+        self.stock = create_stock(product=self.product, warehouse=self.warehouse)
 
         self.user = get_user_model().objects.create_user(
             username="staff",
@@ -27,7 +26,7 @@ class StockMovementTest(TestCase):
     def create_stock_movement(self, **overrides):
         fields = {
             "stock": self.stock,
-            "quantity_change": "2.5",
+            "quantity_change": Decimal("2.5"),
             "movement_type": MovementType.RECEIPT,
             "reason": "Test Reason",
             "created_by": self.user,
@@ -51,11 +50,11 @@ class StockMovementTest(TestCase):
 
     def test_negative_receipt_is_rejected(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            self.create_stock_movement(quantity_change="-2.5")
+            self.create_stock_movement(quantity_change=Decimal("-2.5"))
 
     def test_negative_correction_accepted(self):
         stock_movement = self.create_stock_movement(
-            quantity_change="-0.5", movement_type=MovementType.CORRECTION
+            quantity_change=Decimal("-0.5"), movement_type=MovementType.CORRECTION
         )
 
         stock_movement.refresh_from_db()
@@ -70,7 +69,7 @@ class StockMovementTest(TestCase):
                 transaction.atomic(),
             ):
                 self.create_stock_movement(
-                    quantity_change="0", movement_type=movement_type
+                    quantity_change=Decimal(0), movement_type=movement_type
                 )
 
     def test_unknown_movement_type_is_rejected(self):
@@ -94,10 +93,10 @@ class StockMovementTest(TestCase):
             base_unit="each",
         )
 
-        second_stock = Stock.objects.create(
+        second_stock = create_stock(
             product=second_product,
             warehouse=self.warehouse,
-            quantity="2",
+            quantity=Decimal(2),
         )
 
         stock_movement = StockMovement(
@@ -120,15 +119,15 @@ class StockMovementTest(TestCase):
             base_unit="each",
         )
 
-        second_stock = Stock.objects.create(
+        second_stock = create_stock(
             product=second_product,
             warehouse=self.warehouse,
-            quantity="2",
+            quantity=Decimal(2),
         )
 
         stock_movement = StockMovement(
             stock=second_stock,
-            quantity_change="2",
+            quantity_change=Decimal(2),
             movement_type=MovementType.RECEIPT,
             reason="Test Reason",
             created_by=self.user,
@@ -139,7 +138,7 @@ class StockMovementTest(TestCase):
     def test_fractional_quantity_change_when_unit_is_measured(self):
         stock_movement = StockMovement(
             stock=self.stock,
-            quantity_change="2.5",
+            quantity_change=Decimal("2.5"),
             movement_type=MovementType.RECEIPT,
             reason="Test Reason",
             created_by=self.user,

@@ -5,9 +5,10 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 from inventory.forms import StockMovementForm
-from inventory.models import MovementType, Stock, StockMovement
+from inventory.models import MovementType, StockMovement
 from inventory.services import record_stock_movement
-from tests.factories import create_product, create_warehouse
+
+from tests.factories import create_product, create_stock, create_warehouse
 
 
 class StockMovementAdminTests(TestCase):
@@ -16,8 +17,8 @@ class StockMovementAdminTests(TestCase):
 
         self.warehouse = create_warehouse()
 
-        self.stock = Stock.objects.create(
-            product=self.product, warehouse=self.warehouse, quantity="1.25"
+        self.stock = create_stock(
+            product=self.product, warehouse=self.warehouse
         )
 
         self.user = get_user_model().objects.create_user(
