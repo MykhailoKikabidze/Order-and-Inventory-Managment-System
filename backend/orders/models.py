@@ -1,4 +1,8 @@
+from decimal import Decimal
+
+from catalogue.models import Product
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from inventory.models import Warehouse
 
@@ -52,5 +56,38 @@ class Order(models.Model):
             models.CheckConstraint(
                 condition=models.Q(currency__in=Currency.values),
                 name="order_currency_valid",
+            ),
+        )
+
+
+class OrderItem(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    order = models.ForeignKey(Order, on_delete=models.CASCADE)
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+
+    def clean(self):
+        super().clean()
+        if (
+            isinstance(self.quantity, Decimal)
+            and self.quantity.is_finite()
+            and self.quantity != self.quantity.to_integral_value()
+            and Product.objects.filter(pk=self.product_id, base_unit="each").exists()
+        ):
+            raise ValidationError({"quantity": "Items must have a whole quantity."})
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(unit_price__gte=0),
+                name="order_item_unit_price_non_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0),
+                name="order_item_quantity_greater_than_zero",
+            ),
+            models.UniqueConstraint(
+                fields=["product", "order"],
+                name="unique_product_order",
             ),
         )
