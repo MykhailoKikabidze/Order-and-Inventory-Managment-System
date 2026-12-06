@@ -30,13 +30,17 @@ class Product(models.Model):
             .filter(pk=self.pk)
             .exclude(base_unit=self.base_unit)
             .exists()
-            and self.stock_set.exists()
         ):
-            raise ValidationError(
-                {
-                    "base_unit": "The base unit cannot be changed while stock records exist."
-                }
-            )
+            message = ""
+            if self.stock_set.exists():
+                message = "The base unit cannot be changed while stock records exist."
+            elif self.orderitem_set.exists():
+                message = (
+                    "The base unit cannot be changed while order item records exist."
+                )
+
+            if message:
+                raise ValidationError({"base_unit": message})
 
     class Meta:
         constraints = (
