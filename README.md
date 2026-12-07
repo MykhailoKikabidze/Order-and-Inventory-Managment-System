@@ -35,18 +35,53 @@ Redis and other technologies may be added later when needed.
 
 Product, warehouse, and stock models and their workflows are implemented,
 including stock movement recording. Draft order and order item models are
-implemented, but order workflows are not implemented yet.
+implemented, and staff can create and view draft orders through the API.
+Order confirmation, stock reservation, and fulfilment are not implemented yet.
 
 Stock and order item model validation require whole quantities for products
 measured in `each`. Product model validation prevents changing a product's base
 unit while stock records (including zero-quantity records) or order items exist.
-Django Admin forms run model validation; other stock, order item, and product
-workflows must call `full_clean()` before saving.
+Django Admin forms run model validation. The draft-order API validates requests
+through DRF serializers; other workflows that rely on model validation must
+call `full_clean()` before saving.
 Ordinary ORM saves, bulk updates, and direct SQL can bypass these checks.
 Stock movement recording uses an atomic service and row locks to protect
 quantity changes from concurrent updates. Other workflows that change stock
 or create order items must use appropriate concurrency control, including when
 products' base units can change concurrently.
+
+## Draft order API
+
+Both endpoints require an authenticated staff session. Session-authenticated
+POST requests must include a CSRF token.
+
+- `POST /api/orders/` creates a draft order.
+- `GET /api/orders/<id>/` returns an order and its items.
+
+`customer_name` is required. Customer contact and delivery fields, `warehouse`,
+and `items` are optional; an order can be created without items. Currency
+defaults to USD. The API sets the order creator from the authenticated user,
+and new orders always start as drafts.
+
+Each item uses a product ID, quantity, and unit price. Products must be active,
+each product may appear only once per order, quantities must be positive (and
+whole numbers for products measured in `each`), and unit prices cannot be
+negative. Invalid input returns field-specific `400` errors.
+
+For example, replace the product ID with an existing active product:
+
+```json
+{
+  "customer_name": "Example Company",
+  "items": [
+    {
+      "product": 1,
+      "quantity": "2.500",
+      "unit_price": "12.50"
+    }
+  ]
+}
+```
 
 ## Local setup
 
