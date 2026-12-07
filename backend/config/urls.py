@@ -17,7 +17,10 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
+from orders.views import OrderCreateView, OrderDetailView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/orders/", OrderCreateView.as_view(), name="order-create"),
+    path("api/orders/<int:pk>/", OrderDetailView.as_view(), name="order-detail"),
 ]

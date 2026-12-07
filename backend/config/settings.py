@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "catalogue.apps.CatalogueConfig",
     "inventory.apps.InventoryConfig",
     "orders.apps.OrdersConfig",
+    "rest_framework",
 ]
 
 MIDDLEWARE = [
