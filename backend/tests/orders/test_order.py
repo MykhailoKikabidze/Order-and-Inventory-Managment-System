@@ -174,7 +174,7 @@ class OrderItemTest(TestCase):
                 product=product, order=order, unit_price=Decimal("-1.5")
             )
 
-    def test_order_item_order_product_uniqness(self):
+    def test_same_product_cannot_appear_twice_in_order(self):
         product = create_product()
         order = create_order(user=self.user)
 
@@ -232,7 +232,7 @@ class OrderItemTest(TestCase):
         self.assertIn("base_unit", first_error.exception.message_dict)
         self.assertIn("base_unit", second_error.exception.message_dict)
 
-    def test_order_item_accept_change_product(self):
+    def test_product_with_order_item_can_update_other_fields(self):
         product = create_product()
         order = create_order(user=self.user)
         self.create_order_item(product=product, order=order)

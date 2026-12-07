@@ -17,9 +17,7 @@ class StockMovementAdminTests(TestCase):
 
         self.warehouse = create_warehouse()
 
-        self.stock = create_stock(
-            product=self.product, warehouse=self.warehouse
-        )
+        self.stock = create_stock(product=self.product, warehouse=self.warehouse)
 
         self.user = get_user_model().objects.create_user(
             username="staff",
