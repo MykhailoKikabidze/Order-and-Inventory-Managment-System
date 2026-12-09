@@ -7,6 +7,7 @@ from orders.models import Order, OrderItem
 from rest_framework.test import APIClient
 
 from tests.factories import create_order, create_product
+from unittest.mock import patch
 
 
 class OrderAPITest(TestCase):
@@ -186,3 +187,468 @@ class OrderAPITest(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("customer_name", response.data)
         self.assertEqual(Order.objects.count(), 0)
+
+    def test_patch_updates_customer_details_and_preserves_omitted_items(self):
+        product = create_product()
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {"customer_name": "Another Customer"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["customer_name"], "Another Customer")
+        self.assertEqual(response.data["items"][0]["product"], product.pk)
+        self.assertEqual(response.data["items"][0]["quantity"], "1.500")
+        self.assertEqual(response.data["items"][0]["unit_price"], "20.00")
+
+    def test_patch_with_empty_items_removes_all_items(self):
+        product = create_product()
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "customer_name": "Another Customer",
+                "items": [],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["customer_name"], "Another Customer")
+        self.assertEqual(response.data["items"], [])
+        self.assertEqual(OrderItem.objects.count(), 0)
+
+    def test_patch_replaces_order_items_with_submitted_list(self):
+        product = create_product()
+        new_product = create_product(sku="ABC-2")
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "customer_name": "Another Customer",
+                "items": [
+                    {
+                        "product": new_product.pk,
+                        "quantity": Decimal("2.5"),
+                        "unit_price": Decimal(15),
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["items"]), 1)
+        self.assertEqual(response.data["items"][0]["product"], new_product.pk)
+        self.assertEqual(
+            list(order.orderitem_set.values_list("product_id", flat=True)),
+            [new_product.pk],
+        )
+
+    def test_patch_allows_existing_inactive_product_to_remain(self):
+        product = create_product()
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        product.is_active = False
+        product.save(update_fields=["is_active"])
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "customer_name": "Another Customer",
+                "items": [
+                    {
+                        "product": product.pk,
+                        "quantity": Decimal("1.5"),
+                        "unit_price": Decimal(20),
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["items"][0]["product"], product.pk)
+        self.assertEqual(
+            list(order.orderitem_set.values_list("product_id", flat=True)),
+            [product.pk],
+        )
+
+    def test_patch_rejects_adding_inactive_product(self):
+        product = create_product()
+        inactive_product = create_product(sku="ABC-2", is_active=False)
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "customer_name": "Another Customer",
+                "items": [
+                    {
+                        "product": inactive_product.pk,
+                        "quantity": Decimal("2.5"),
+                        "unit_price": Decimal(10),
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("product", response.data["items"][0])
+        self.assertTrue(
+            Order.objects.filter(id=order.pk, customer_name="Customer 1").exists()
+        )
+        self.assertEqual(
+            list(order.orderitem_set.values_list("product_id", flat=True)),
+            [product.pk],
+        )
+
+    def test_patch_rejects_item_missing_quantity(self):
+        product = create_product()
+        new_product = create_product(sku="ABC-2")
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "items": [
+                    {
+                        "product": new_product.pk,
+                        "unit_price": Decimal(10),
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("quantity", response.data["items"][0])
+        self.assertEqual(
+            list(order.orderitem_set.values_list("product_id", flat=True)),
+            [product.pk],
+        )
+
+    def test_patch_rejects_item_missing_product(self):
+        product = create_product()
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "items": [
+                    {
+                        "quantity": Decimal("2.5"),
+                        "unit_price": Decimal(10),
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("product", response.data["items"][0])
+        self.assertEqual(
+            list(order.orderitem_set.values_list("quantity", flat=True)),
+            [Decimal("1.5")],
+        )
+
+    def test_patch_rejects_item_missing_unit_price(self):
+        product = create_product()
+        new_product = create_product(sku="ABC-2")
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "items": [
+                    {
+                        "product": new_product.pk,
+                        "quantity": Decimal("2.5"),
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("unit_price", response.data["items"][0])
+        self.assertEqual(
+            list(order.orderitem_set.values_list("product_id", flat=True)),
+            [product.pk],
+        )
+
+    def test_patch_updates_existing_item_quantity_and_price(self):
+        product = create_product()
+        order = create_order(user=self.user)
+        item = OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "items": [
+                    {
+                        "product": product.pk,
+                        "quantity": Decimal("2.5"),
+                        "unit_price": Decimal(10),
+                    },
+                ],
+            },
+            format="json",
+        )
+        item.refresh_from_db()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["items"][0]["quantity"], "2.500")
+        self.assertEqual(response.data["items"][0]["unit_price"], "10.00")
+        self.assertEqual(order.orderitem_set.count(), 1)
+        self.assertEqual(item.quantity, Decimal("2.5"))
+        self.assertEqual(item.unit_price, Decimal(10))
+
+    def test_patch_rejects_duplicate_products(self):
+        product = create_product()
+        order = create_order(user=self.user)
+        OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "items": [
+                    {
+                        "product": product.pk,
+                        "quantity": Decimal("1.5"),
+                        "unit_price": Decimal(20),
+                    },
+                    {
+                        "product": product.pk,
+                        "quantity": Decimal("2.5"),
+                        "unit_price": Decimal(10),
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("items", response.data)
+        self.assertEqual(OrderItem.objects.count(), 1)
+        item = OrderItem.objects.filter(order=order).get()
+        self.assertEqual(item.product, product)
+        self.assertEqual(item.quantity, Decimal("1.5"))
+        self.assertEqual(item.unit_price, Decimal(20))
+
+    def test_patch_reconciles_multiple_order_items(self):
+        first_product = create_product()
+        second_product = create_product(sku="ABC-2")
+        third_product = create_product(sku="ABC-3")
+        order = create_order(user=self.user)
+        item = OrderItem.objects.create(
+            product=first_product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+        OrderItem.objects.create(
+            product=second_product,
+            order=order,
+            quantity=Decimal("2.5"),
+            unit_price=Decimal(30),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "items": [
+                    {
+                        "product": first_product.pk,
+                        "quantity": Decimal("0.5"),
+                        "unit_price": Decimal(10),
+                    },
+                    {
+                        "product": third_product.pk,
+                        "quantity": Decimal("3.5"),
+                        "unit_price": Decimal(40),
+                    },
+                ],
+            },
+            format="json",
+        )
+        order.refresh_from_db()
+        item.refresh_from_db()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertCountEqual(
+            list(order.orderitem_set.values_list("product_id", flat=True)),
+            [first_product.pk, third_product.pk],
+        )
+        self.assertEqual(item.quantity, Decimal("0.5"))
+        self.assertEqual(item.unit_price, Decimal(10))
+        new_item = order.orderitem_set.get(product=third_product)
+        self.assertEqual(new_item.quantity, Decimal("3.5"))
+        self.assertEqual(new_item.unit_price, Decimal(40))
+
+    def test_non_staff_cannot_update_order(self):
+        user = get_user_model().objects.create_user(
+            username="some user",
+            password="some password",
+        )
+
+        self.client.force_login(user)
+        order = create_order(user=self.user)
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "customer_name": "Another Customer",
+            },
+            format="json",
+        )
+
+        order.refresh_from_db()
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(order.customer_name, "Customer 1")
+
+    def test_patch_rejects_fractional_each_quantity_without_changes(self):
+        product = create_product(base_unit="each")
+        order = create_order(user=self.user)
+        item = OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal(2),
+            unit_price=Decimal(30),
+        )
+
+        response = self.client.patch(
+            reverse("order-detail", args=[order.pk]),
+            {
+                "customer_name": "Another Customer",
+                "items": [
+                    {
+                        "product": product.pk,
+                        "quantity": Decimal("2.5"),
+                        "unit_price": Decimal(30),
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        order.refresh_from_db()
+        item.refresh_from_db()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("quantity", response.data["items"][0])
+        self.assertEqual(order.customer_name, "Customer 1")
+        self.assertEqual(item.quantity, Decimal(2))
+
+    def test_patch_rolls_back_order_and_items_when_item_creation_fails(self):
+        product = create_product()
+        new_product = create_product(sku="ABC-2")
+        order = create_order(user=self.user)
+        item = OrderItem.objects.create(
+            product=product,
+            order=order,
+            quantity=Decimal("1.5"),
+            unit_price=Decimal(20),
+        )
+
+        with (
+            patch(
+                "orders.serializers.OrderItem.objects.create",
+                side_effect=RuntimeError("Write failed."),
+            ),
+            self.assertRaises(RuntimeError),
+        ):
+            self.client.patch(
+                reverse("order-detail", args=[order.pk]),
+                {
+                    "customer_name": "Another Customer",
+                    "items": [
+                        {
+                            "product": product.pk,
+                            "quantity": Decimal("3.5"),
+                            "unit_price": Decimal(5),
+                        },
+                        {
+                            "product": new_product.pk,
+                            "quantity": Decimal("2.5"),
+                            "unit_price": Decimal(30),
+                        },
+                    ],
+                },
+                format="json",
+            )
+
+        order.refresh_from_db()
+        item.refresh_from_db()
+        self.assertEqual(order.customer_name, "Customer 1")
+        self.assertEqual(item.quantity, Decimal("1.5"))
+        self.assertEqual(item.unit_price, Decimal(20))
+        self.assertEqual(
+            list(order.orderitem_set.values_list("product_id", flat=True)),
+            [product.pk],
+        )
