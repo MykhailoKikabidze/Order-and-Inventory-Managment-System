@@ -14,12 +14,22 @@ class OrderItemSerializer(serializers.ModelSerializer):
         )
 
     def validate_product(self, product):
-        if not product.is_active:
+        order = self.root.instance
+        already_on_order = (
+            order is not None and order.orderitem_set.filter(product=product).exists()
+        )
+        if not product.is_active and not already_on_order:
             raise serializers.ValidationError("Choose an active product.")
 
         return product
 
     def validate(self, attrs):
+        if "product" not in attrs:
+            raise serializers.ValidationError({"product": "This field is required."})
+        if "quantity" not in attrs:
+            raise serializers.ValidationError({"quantity": "This field is required."})
+        if "unit_price" not in attrs:
+            raise serializers.ValidationError({"unit_price": "This field is required."})
         if (
             attrs["product"].base_unit == "each"
             and attrs["quantity"] != attrs["quantity"].to_integral_value()
@@ -92,3 +102,29 @@ class OrderSerializer(serializers.ModelSerializer):
             )
 
         return items
+
+    def update(self, instance, validated_data):
+        with transaction.atomic():
+            items_data = validated_data.pop("orderitem_set", None)
+            instance = super().update(instance, validated_data)
+
+            if items_data is not None:
+                existing = {
+                    line.product_id: line for line in instance.orderitem_set.all()
+                }
+
+                for item_data in items_data:
+                    product_id = item_data["product"].pk
+                    line = existing.pop(product_id, None)
+
+                    if line is None:
+                        OrderItem.objects.create(order=instance, **item_data)
+                    else:
+                        line.quantity = item_data["quantity"]
+                        line.unit_price = item_data["unit_price"]
+                        line.save(update_fields=["quantity", "unit_price"])
+
+                for line in existing.values():
+                    line.delete()
+
+        return instance
