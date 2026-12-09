@@ -1,5 +1,5 @@
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.generics import CreateAPIView, RetrieveAPIView
+from rest_framework.generics import CreateAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import IsAdminUser
 
 from .models import Order
@@ -16,8 +16,9 @@ class OrderCreateView(CreateAPIView):
         serializer.save(created_by=self.request.user)
 
 
-class OrderDetailView(RetrieveAPIView):
+class OrderDetailView(RetrieveUpdateAPIView):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
+    http_method_names = ("get", "patch", "head", "options")
     authentication_classes = (SessionAuthentication,)
     permission_classes = (IsAdminUser,)
