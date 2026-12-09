@@ -36,6 +36,7 @@ Redis and other technologies may be added later when needed.
 Product, warehouse, and stock models and their workflows are implemented,
 including stock movement recording. Draft order and order item models are
 implemented, and staff can create and view draft orders through the API.
+Staff can also edit draft orders through the API.
 Order confirmation, stock reservation, and fulfilment are not implemented yet.
 
 Stock and order item model validation require whole quantities for products
@@ -52,21 +53,28 @@ products' base units can change concurrently.
 
 ## Draft order API
 
-Both endpoints require an authenticated staff session. Session-authenticated
-POST requests must include a CSRF token.
+All endpoints require an authenticated staff session. Session-authenticated
+POST and PATCH requests must include a CSRF token.
 
 - `POST /api/orders/` creates a draft order.
 - `GET /api/orders/<id>/` returns an order and its items.
+- `PATCH /api/orders/<id>/` updates a draft order.
 
 `customer_name` is required. Customer contact and delivery fields, `warehouse`,
 and `items` are optional; an order can be created without items. Currency
 defaults to USD. The API sets the order creator from the authenticated user,
 and new orders always start as drafts.
 
-Each item uses a product ID, quantity, and unit price. Products must be active,
-each product may appear only once per order, quantities must be positive (and
-whole numbers for products measured in `each`), and unit prices cannot be
-negative. Invalid input returns field-specific `400` errors.
+When editing, omitted order fields stay unchanged. Omitting `items` also leaves
+existing items unchanged; supplying `items` replaces the complete list, and
+`"items": []` removes all items. Each supplied item must include a product ID,
+quantity, and unit price.
+
+Products must be active when added, though an existing item may retain a product
+that has since become inactive. Each product may appear only once per order,
+quantities must be positive (and whole numbers for products measured in `each`),
+and unit prices cannot be negative. Invalid input returns field-specific `400`
+errors.
 
 For example, replace the product ID with an existing active product:
 
@@ -76,7 +84,7 @@ For example, replace the product ID with an existing active product:
   "items": [
     {
       "product": 1,
-      "quantity": "2.500",
+      "quantity": "2.000",
       "unit_price": "12.50"
     }
   ]
