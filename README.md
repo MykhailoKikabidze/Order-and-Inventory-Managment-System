@@ -53,12 +53,16 @@ products' base units can change concurrently.
 
 ## Draft order API
 
-All endpoints require an authenticated staff session. Session-authenticated
-POST and PATCH requests must include a CSRF token.
+All endpoints require an authenticated staff session and the corresponding
+Django Order permission. Session-authenticated POST and PATCH requests must
+include a CSRF token.
 
-- `POST /api/orders/` creates a draft order.
-- `GET /api/orders/<id>/` returns an order and its items.
-- `PATCH /api/orders/<id>/` updates a draft order.
+- `POST /api/orders/` creates a draft order (`orders.add_order`).
+- `GET /api/orders/<id>/` returns an order and its items (`orders.view_order`).
+- `PATCH /api/orders/<id>/` updates a draft order (`orders.change_order`).
+
+The Order permission for each action also covers its nested items; separate
+OrderItem permissions are not checked by these API endpoints.
 
 `customer_name` is required. Customer contact and delivery fields, `warehouse`,
 and `items` are optional; an order can be created without items. Currency
@@ -76,7 +80,21 @@ quantities must be positive (and whole numbers for products measured in `each`),
 and unit prices cannot be negative. Invalid input returns field-specific `400`
 errors.
 
-For example, replace the product ID with an existing active product:
+### Create and edit a draft locally
+
+Start the application as described in [Local setup](#local-setup). In a browser,
+sign in at http://127.0.0.1:8000/admin/ with a staff account that has all three
+Order permissions above. A local superuser has these permissions; see
+[First inventory workflow](#first-inventory-workflow) for account creation.
+Add an active product in the admin. Its ID is the number in its change-page
+URL, `/admin/catalogue/product/<id>/change/`.
+
+1. In the same browser session, open http://127.0.0.1:8000/api/orders/.
+   The initial GET returns `405 Method Not Allowed` because this URL only
+   supports POST, but the browsable API displays a POST form.
+2. Use the **Raw data** form (select its tab if shown), choose
+   `application/json`, replace `1` below with the active product's ID, and
+   submit with **POST**:
 
 ```json
 {
@@ -90,6 +108,23 @@ For example, replace the product ID with an existing active product:
   ]
 }
 ```
+
+3. The `201 Created` response contains the new order's `id`. Open
+   `http://127.0.0.1:8000/api/orders/<id>/`, replacing `<id>` with that value.
+4. In the detail page's **Raw data** form, select `application/json` and
+   submit the following with **PATCH**:
+
+```json
+{
+  "customer_name": "Updated Company"
+}
+```
+
+The `200 OK` response shows the updated name and the original item. To change
+items instead, provide the complete replacement `items` list as described
+above. The browsable API sends the CSRF token for these requests. Other clients
+must send the authenticated session cookie and the `csrftoken` cookie value
+in the `X-CSRFToken` header themselves; keep both private.
 
 ## Local setup
 
