@@ -8,7 +8,7 @@ from django.urls import reverse
 from orders.models import Order, OrderItem
 from rest_framework.test import APIClient
 
-from tests.factories import create_order, create_product
+from tests.factories import create_order, create_order_item, create_product
 
 
 class OrderAPITest(TestCase):
@@ -62,12 +62,7 @@ class OrderAPITest(TestCase):
         self.grant_permission("view_order")
         product = create_product()
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.get(reverse("order-detail", args=[order.pk]))
 
@@ -190,12 +185,7 @@ class OrderAPITest(TestCase):
         self.grant_permission("change_order")
         product = create_product()
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -213,12 +203,7 @@ class OrderAPITest(TestCase):
         self.grant_permission("change_order")
         product = create_product()
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -239,12 +224,7 @@ class OrderAPITest(TestCase):
         product = create_product()
         new_product = create_product(sku="ABC-2")
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -273,12 +253,7 @@ class OrderAPITest(TestCase):
         self.grant_permission("change_order")
         product = create_product()
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         product.is_active = False
         product.save(update_fields=["is_active"])
@@ -310,12 +285,7 @@ class OrderAPITest(TestCase):
         product = create_product()
         inactive_product = create_product(sku="ABC-2", is_active=False)
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -347,12 +317,7 @@ class OrderAPITest(TestCase):
         product = create_product()
         new_product = create_product(sku="ABC-2")
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -378,12 +343,7 @@ class OrderAPITest(TestCase):
         self.grant_permission("change_order")
         product = create_product()
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -410,12 +370,7 @@ class OrderAPITest(TestCase):
         product = create_product()
         new_product = create_product(sku="ABC-2")
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -441,12 +396,7 @@ class OrderAPITest(TestCase):
         self.grant_permission("change_order")
         product = create_product()
         order = create_order(user=self.user)
-        item = OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        item = create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -474,12 +424,7 @@ class OrderAPITest(TestCase):
         self.grant_permission("change_order")
         product = create_product()
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.patch(
             reverse("order-detail", args=[order.pk]),
@@ -514,13 +459,8 @@ class OrderAPITest(TestCase):
         second_product = create_product(sku="ABC-2")
         third_product = create_product(sku="ABC-3")
         order = create_order(user=self.user)
-        item = OrderItem.objects.create(
-            product=first_product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
-        OrderItem.objects.create(
+        item = create_order_item(product=first_product, order=order)
+        create_order_item(
             product=second_product,
             order=order,
             quantity=Decimal("2.5"),
@@ -591,11 +531,8 @@ class OrderAPITest(TestCase):
         self.grant_permission("change_order")
         product = create_product(base_unit="each")
         order = create_order(user=self.user)
-        item = OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal(2),
-            unit_price=Decimal(30),
+        item = create_order_item(
+            product=product, order=order, quantity=Decimal(2), unit_price=Decimal(30)
         )
 
         response = self.client.patch(
@@ -626,12 +563,7 @@ class OrderAPITest(TestCase):
         product = create_product()
         new_product = create_product(sku="ABC-2")
         order = create_order(user=self.user)
-        item = OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        item = create_order_item(product=product, order=order)
 
         with (
             patch(
@@ -695,12 +627,7 @@ class OrderAPITest(TestCase):
     def test_staff_without_view_order_permission_cannot_retrieve_order(self):
         product = create_product()
         order = create_order(user=self.user)
-        OrderItem.objects.create(
-            product=product,
-            order=order,
-            quantity=Decimal("1.5"),
-            unit_price=Decimal(20),
-        )
+        create_order_item(product=product, order=order)
 
         response = self.client.get(reverse("order-detail", args=[order.pk]))
 

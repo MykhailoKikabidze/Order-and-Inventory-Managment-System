@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from catalogue.models import Product
 from inventory.models import Stock, Warehouse
-from orders.models import Order
+from orders.models import Order, OrderItem
 
 
 def create_product(**overrides):
@@ -34,7 +34,7 @@ def create_warehouse(**overrides):
     return Warehouse.objects.create(**fields)
 
 
-def create_order(user, **overrides):
+def create_order(*, user, **overrides):
     fields = {
         "customer_name": "Customer 1",
         "created_by": user,
@@ -44,7 +44,7 @@ def create_order(user, **overrides):
     return Order.objects.create(**fields)
 
 
-def create_stock(product, warehouse, quantity=Decimal("1.25")):
+def create_stock(*, product, warehouse, quantity=Decimal("1.25")):
     fields = {
         "product": product,
         "warehouse": warehouse,
@@ -52,3 +52,14 @@ def create_stock(product, warehouse, quantity=Decimal("1.25")):
     }
 
     return Stock.objects.create(**fields)
+
+
+def create_order_item(
+    *, product, order, quantity=Decimal("1.5"), unit_price=Decimal(20)
+):
+    return OrderItem.objects.create(
+        product=product,
+        order=order,
+        quantity=quantity,
+        unit_price=unit_price,
+    )
